@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Search</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 900px; margin: 0 auto; padding: 2rem 1rem; }
+        h1 { margin-bottom: 1rem; }
+        .filters { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+        .filters input, .filters select { padding: 0.5rem; font-size: 1rem; }
+        .filters input { flex: 1; min-width: 200px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; }
+        th, td { border: 1px solid #ccc; padding: 0.6rem; text-align: left; }
+        th { background: #f0f0f0; }
+        .pagination { display: flex; gap: 0.5rem; }
+        .pagination a, .pagination span { padding: 0.4rem 0.8rem; border: 1px solid #ccc; text-decoration: none; color: #333; }
+        .pagination .current { background: #333; color: #fff; }
+        .empty { text-align: center; padding: 2rem; color: #888; }
+    </style>
+</head>
+<body>
+
+<h1>Product Search</h1>
+
+<form method="get" action="{% url 'product-search' %}" class="filters">
+    <input type="text" name="q" value="{{ current_q }}" placeholder="Search by description...">
+    <select name="category" onchange="this.form.submit()">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+            <option value="{{ cat.id }}" {% if current_category == cat.id|stringformat:"d" %}selected{% endif %}>{{ cat.name }}</option>
+        {% endfor %}
+    </select>
+    <select name="tag" onchange="this.form.submit()">
+        <option value="">All Tags</option>
+        {% for t in tags %}
+            <option value="{{ t.id }}" {% if current_tag == t.id|stringformat:"d" %}selected{% endif %}>{{ t.name }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit">Search</button>
+</form>
+
+<p>{{ page_obj.paginator.count }} product{{ page_obj.paginator.count|pluralize }} found</p>
+
+{% if products %}
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Description</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Tags</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for product in products %}
+        <tr>
+            <td>{{ product.name }}</td>
+            <td>{{ product.description }}</td>
+            <td>{{ product.category.name }}</td>
+            <td>${{ product.price }}</td>
+            <td>{% for tag in product.tags.all %}{{ tag.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="empty">No products found.</p>
+{% endif %}
+
+{% if page_obj.paginator.num_pages > 1 %}
+<div class="pagination">
+    {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}{% if current_q %}&q={{ current_q }}{% endif %}{% if current_category %}&category={{ current_category }}{% endif %}{% if current_tag %}&tag={{ current_tag }}{% endif %}">Previous</a>
+    {% endif %}
+    {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}
+            <span class="current">{{ num }}</span>
+        {% else %}
+            <a href="?page={{ num }}{% if current_q %}&q={{ current_q }}{% endif %}{% if current_category %}&category={{ current_category }}{% endif %}{% if current_tag %}&tag={{ current_tag }}{% endif %}">{{ num }}</a>
+        {% endif %}
+    {% endfor %}
+    {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}{% if current_q %}&q={{ current_q }}{% endif %}{% if current_category %}&category={{ current_category }}{% endif %}{% if current_tag %}&tag={{ current_tag }}{% endif %}">Next</a>
+    {% endif %}
+</div>
+{% endif %}
+
+</body>
+</html>
